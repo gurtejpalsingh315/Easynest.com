@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TempInbox - Temporary Email</title>
+    <style>
+    /* General Styles & Theming */
+    :root {
+        --bg-color-light: #f4f7f9;
+        --text-color-light: #333;
+        --header-bg-light: #ffffff;
+        --container-bg-light: #ffffff;
+        --button-bg-light: #007bff;
+        --button-text-light: #ffffff;
+        --border-color-light: #e0e0e0;
+        --accent-color-light: #007bff;
+
+        --bg-color-dark: #1a1a1a;
+        --text-color-dark: #f0f0f0;
+        --header-bg-dark: #2c2c2c;
+        --container-bg-dark: #252525;
+        --button-bg-dark: #0088cc;
+        --button-text-dark: #ffffff;
+        --border-color-dark: #444;
+        --accent-color-dark: #00aaff;
+    }
+
+    [data-theme="light"] {
+        --bg-color: var(--bg-color-light);
+        --text-color: var(--text-color-light);
+        --header-bg: var(--header-bg-light);
+        --container-bg: var(--container-bg-light);
+        --button-bg: var(--button-bg-light);
+        --button-text: var(--button-text-light);
+        --border-color: var(--border-color-light);
+        --accent-color: var(--accent-color-light);
+    }
+
+    [data-theme="dark"] {
+        --bg-color: var(--bg-color-dark);
+        --text-color: var(--text-color-dark);
+        --header-bg: var(--header-bg-dark);
+        --container-bg: var(--container-bg-dark);
+        --button-bg: var(--button-bg-dark);
+        --button-text: var(--button-text-dark);
+        --border-color: var(--border-color-dark);
+        --accent-color: var(--accent-color-dark);
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        margin: 0;
+        transition: background-color 0.3s, color 0.3s;
+    }
+
+    /* Header */
+    header {
+        background-color: var(--header-bg);
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border-color);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    header h1 {
+        margin: 0;
+        color: var(--accent-color);
+        font-size: 1.5rem;
+    }
+
+    /* Main Content */
+    main {
+        padding: 2rem;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+
+    .email-container, .inbox-container {
+        background-color: var(--container-bg);
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .email-display {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background-color: var(--bg-color);
+        padding: 1rem;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        margin-bottom: 1rem;
+    }
+
+    #email-address {
+        font-size: 1.2rem;
+        font-weight: 500;
+        word-break: break-all;
+    }
+
+    .email-actions button, #copy-btn {
+        background: none;
+        border: 1px solid var(--border-color);
+        color: var(--text-color);
+        padding: 0.75rem 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+        font-size: 0.9rem;
+    }
+
+    #copy-btn {
+        margin-left: 1rem;
+        padding: 0.5rem 0.8rem;
+    }
+
+    .email-actions {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .email-actions button:hover, #copy-btn:hover {
+        background-color: var(--accent-color);
+        color: var(--button-text);
+        border-color: var(--accent-color);
+    }
+
+    /* Inbox */
+    .inbox-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 1rem;
+    }
+
+    .inbox-controls {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    #search-input, #auto-refresh {
+        padding: 0.5rem;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+    }
+
+    #inbox-mails .email-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 1rem;
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+
+    #inbox-mails .email-item:hover {
+        background-color: rgba(0, 123, 255, 0.1);
+    }
+
+    .email-item .from { font-weight: bold; }
+    .email-item .subject { color: var(--text-color); }
+    .email-item .timestamp { font-size: 0.8rem; color: #888; }
+    .email-item .actions button { background: none; border: none; cursor: pointer; color: #888; }
+
+
+    /* Modal */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.5);
+    }
+
+    .modal-content {
+        background-color: var(--container-bg);
+        margin: 10% auto;
+        padding: 2rem;
+        border: 1px solid var(--border-color);
+        width: 80%;
+        max-width: 700px;
+        border-radius: 8px;
+        position: relative;
+    }
+
+    .close-btn {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    /* Theme Switcher */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .4s;
+    }
+    input:checked + .slider {
+      background-color: var(--accent-color);
+    }
+    input:checked + .slider:before {
+      transform: translateX(26px);
+    }
+    .slider.round {
+      border-radius: 34px;
+    }
+    .slider.round:before {
+      border-radius: 50%;
+    }
+
+    /* FontAwesome CDN for Icons */
+    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css');
+    </style>
+</head>
+<body>
+    <header>
+        <h1><i class="fa-solid fa-envelope"></i> TempInbox</h1>
+        <div class="theme-switcher">
+            <label class="switch">
+                <input type="checkbox" id="theme-toggle">
+                <span class="slider round"></span>
+            </label>
+        </div>
+    </header>
+    <main>
+        <div class="email-container">
+            <div class="email-display">
+                <span id="email-address">loading...</span>
+                <button id="copy-btn" title="Copy email address"><i class="fa-regular fa-copy"></i></button>
+            </div>
+            <div class="email-actions">
+                <button id="new-address-btn"><i class="fa-solid fa-arrows-rotate"></i> New Address</button>
+                <button id="load-mail-btn"><i class="fa-solid fa-cloud-arrow-down"></i> Load Mail</button>
+            </div>
+        </div>
+        <div class="inbox-container">
+            <div class="inbox-header">
+                <h2>Inbox</h2>
+                <div class="inbox-controls">
+                     <div class="auto-refresh-container">
+                        <label for="auto-refresh">Auto-refresh:</label>
+                        <select id="auto-refresh">
+                            <option value="0">Off</option>
+                            <option value="10">10s</option>
+                            <option value="30">30s</option>
+                            <option value="60">1m</option>
+                        </select>
+                    </div>
+                    <input type="text" id="search-input" placeholder="Search emails...">
+                </div>
+            </div>
+            <div id="inbox-mails">
+                <p>Your emails will appear here.</p>
+            </div>
+        </div>
+    </main>
+    <div id="email-view-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h3 id="modal-subject"></h3>
+            <p><strong>From:</strong> <span id="modal-from"></span></p>
+            <p><strong>Date:</strong> <span id="modal-date"></span></p>
+            <hr>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+    <footer>
+        <p>Powered by TempInbox. For educational purposes only.</p>
+    </footer>
+    <script>
+    const CONFIG = {
+        API_BASE: 'https://www.1secmail.com/api/v1/',
+        DOMAINS: ['1secmail.com', '1secmail.org', '1secmail.net', 'esiix.com', 'wwjmp.com'],
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const emailAddressEl = document.getElementById('email-address');
+        const copyBtn = document.getElementById('copy-btn');
+        const newAddressBtn = document.getElementById('new-address-btn');
+        const loadMailBtn = document.getElementById('load-mail-btn');
+        const inboxMailsEl = document.getElementById('inbox-mails');
+        const searchInput = document.getElementById('search-input');
+        const autoRefreshSelect = document.getElementById('auto-refresh');
+        const themeToggle = document.getElementById('theme-toggle');
+
+        let currentEmail = null;
+        let refreshInterval;
+
+        // Modal elements
+        const modal = document.getElementById('email-view-modal');
+        const closeModalBtn = document.querySelector('.close-btn');
+        
+        const generateNewAddress = async () => {
+            try {
+                const domain = CONFIG.DOMAINS[Math.floor(Math.random() * CONFIG.DOMAINS.length)];
+                const login = Math.random().toString(36).substring(2, 10);
+                currentEmail = `${login}@${domain}`;
+                emailAddressEl.textContent = currentEmail;
+                inboxMailsEl.innerHTML = '<p>Your new inbox is ready.</p>';
+            } catch (error) {
+                console.error('Error generating new address:', error);
+                emailAddressEl.textContent = 'Error generating address.';
+            }
+        };
+        
+        const fetchEmails = async () => {
+            if (!currentEmail) return;
+
+            try {
+                const [login, domain] = currentEmail.split('@');
+                const response = await fetch(`${CONFIG.API_BASE}?action=getMessages&login=${login}&domain=${domain}`);
+                const emails = await response.json();
+                
+                displayEmails(emails);
+            } catch (error) {
+                console.error('Error fetching emails:', error);
+                inboxMailsEl.innerHTML = '<p>Could not fetch emails.</p>';
+            }
+        };
+
+        const displayEmails = (emails) => {
+            inboxMailsEl.innerHTML = '';
+            if (emails.length === 0) {
+                inboxMailsEl.innerHTML = '<p>No emails found.</p>';
+                return;
+            }
+
+            const filteredEmails = emails.filter(email => {
+                const searchTerm = searchInput.value.toLowerCase();
+                return email.from.toLowerCase().includes(searchTerm) || email.subject.toLowerCase().includes(searchTerm);
+            });
+
+            filteredEmails.forEach(email => {
+                const emailItem = document.createElement('div');
+                emailItem.classList.add('email-item');
+                emailItem.innerHTML = `
+                    <div>
+                        <div class="from">${email.from}</div>
+                        <div class="subject">${email.subject}</div>
+                    </div>
+                    <div class="timestamp">${new Date(email.date).toLocaleString()}</div>
+                `;
+                emailItem.addEventListener('click', () => viewEmail(email.id));
+                inboxMailsEl.appendChild(emailItem);
+            });
+        };
+
+        const viewEmail = async (id) => {
+            try {
+                const [login, domain] = currentEmail.split('@');
+                const response = await fetch(`${CONFIG.API_BASE}?action=readMessage&login=${login}&domain=${domain}&id=${id}`);
+                const emailData = await response.json();
+
+                document.getElementById('modal-subject').textContent = emailData.subject;
+                document.getElementById('modal-from').textContent = emailData.from;
+                document.getElementById('modal-date').textContent = new Date(emailData.date).toLocaleString();
+                document.getElementById('modal-body').innerHTML = emailData.htmlBody || emailData.textBody;
+                modal.style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching email content:', error);
+            }
+        };
+
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(currentEmail).then(() => {
+                copyBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
+                setTimeout(() => {
+                    copyBtn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+                }, 1500);
+            });
+        });
+
+        newAddressBtn.addEventListener('click', generateNewAddress);
+        loadMailBtn.addEventListener('click', fetchEmails);
+        searchInput.addEventListener('input', fetchEmails);
+
+        autoRefreshSelect.addEventListener('change', () => {
+            clearInterval(refreshInterval);
+            const interval = parseInt(autoRefreshSelect.value);
+            if (interval > 0) {
+                refreshInterval = setInterval(fetchEmails, interval * 1000);
+            }
+        });
+        
+        closeModalBtn.onclick = () => modal.style.display = 'none';
+        window.onclick = (event) => {
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        };
+
+        // Theme Switcher Logic
+        const currentTheme = localStorage.getItem('theme');
+        if (currentTheme) {
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            if (currentTheme === 'dark') {
+                themeToggle.checked = true;
+            }
+        } else {
+             document.documentElement.setAttribute('data-theme', 'light');
+        }
+
+        themeToggle.addEventListener('change', () => {
+            if (themeToggle.checked) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'light');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // Initial load
+        generateNewAddress();
+    });
+    </script>
+</body>
+</html>
